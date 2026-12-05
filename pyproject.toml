@@ -51,6 +51,7 @@ faceswap = [
     "certifi==2026.10.23",
     "protobuf==7.36.2",
     "pygrabber==0.2; sys_platform == 'win32'",
+    "tensorrt-cu12-libs==10.9.0.34 ; sys_platform == 'win32'",
 ]
 dev = [
     "pytest==9.2.0",
@@ -77,6 +78,12 @@ environments = [
 [tool.uv.sources]
 torch = [{ index = "pytorch-cu128", marker = "sys_platform != 'darwin'" }]
 torchaudio = [{ index = "pytorch-cu128", marker = "sys_platform != 'darwin'" }]
+tensorrt-cu12-libs = { index = "nvidia" }
+
+[[tool.uv.index]]
+name = "nvidia"
+url = "https://pypi.nvidia.com/"
+explicit = true
 
 [[tool.uv.index]]
 name = "pytorch-cu128"

@@ -104,6 +104,9 @@ def _dlc():
     """Import the vendored deep_live_cam lazily so Applio starts even if its
     dependencies (the 'faceswap' dependency group) are missing."""
     try:
+        from rvc.lib import tensorrt
+
+        tensorrt.setup()  # TensorRT DLLs findable before any ONNX session
         from _vendor import deep_live_cam
     except ImportError as exc:
         raise gr.Error(
@@ -180,6 +183,25 @@ def _source_paths(gallery):
     return paths
 
 
+def _execution_providers(dlc):
+    """TensorRT (with CUDA as fallback) when it is usable, else the default."""
+    from rvc.lib import tensorrt
+
+    providers = tensorrt.live_providers(dlc.suggest_default_execution_provider())
+    if providers[0] == "tensorrt" and not getattr(
+        _execution_providers, "_noted", False
+    ):
+        _execution_providers._noted = True
+        if tensorrt.engines_cached():
+            _log("Face: using TensorRT")
+        else:
+            _log(
+                "Face: using TensorRT; the first start builds an optimized engine "
+                "for this GPU (about 2 minutes), later starts are quick"
+            )
+    return providers
+
+
 def _live_config(
     sources,
     swap_model,
@@ -206,7 +228,7 @@ def _live_config(
         pixel_boost=bool(pixel_boost) and str(swap_model).startswith("hyperswap"),
         face_mask=bool(face_mask),
         enhancer=None if enhancer == "none" else enhancer,
-        execution_providers=[dlc.suggest_default_execution_provider()],
+        execution_providers=_execution_providers(dlc),
         det_size=int(det_size),
         mouth_mask=float(mouth_mask),
         sharpness=float(sharpness),
